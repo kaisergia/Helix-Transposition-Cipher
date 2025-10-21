@@ -1,0 +1,19 @@
+Helix Transposition Cipher
+
+	C H A R
+	A C T E
+	R I Z A
+	T I O N
+
+CHARACTERIZATION
+
+First digit - Starting corner:
+    1 = top-left
+    2 = top-right
+    3 = bottom-right
+    4 = bottom-left
+  Second digit - Direction:
+    1 = clockwise
+    2 = counter-clockwise
+
+IF 11: CHAREANOITRACTZI

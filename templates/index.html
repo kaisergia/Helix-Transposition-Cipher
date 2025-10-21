@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spiral Encryption Visualization</title>
+    <!-- Load Google Fonts: Roboto for main text, Righteous for decorative elements -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Righteous&display=swap" rel="stylesheet">
+    <!-- Load Font Awesome for decorative icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* CSS Variables - Easy to customize colors and timings */
+        :root {
+            /* Main color scheme - Edit these to change the color theme */
+            --primary-color: #2196F3;
+            --secondary-color: #1976D2;
+            --background-color: #F5F5F5;
+            --surface-color: #FFFFFF;
+            --text-color: #333333;
+            --grid-border: #E0E0E0;
+            --highlight-color: #FFD700; /* Color for cell highlighting */
+            --decoration-color: #64B5F6; /* Light blue for decorative elements */
+            
+            /* CUSTOMIZABLE: Background image - Replace with your own image URL */
+            --background-image: url('https://images.unsplash.com/photo-1574158622682-e40e69881006?w=1200&h=800&fit=crop'); /* Replace with your image */
+            
+            /* CUSTOMIZABLE: Decoration symbols - Replace with your own image URLs */
+            --top-left-symbol: none;     /* Example: url('symbol1.png') */
+            --top-right-symbol: none;    /* Example: url('symbol2.png') */
+            --bottom-left-symbol: none;  /* Example: url('symbol3.png') */
+            --bottom-right-symbol: none; /* Example: url('symbol4.png') */
+            
+            /* Animation timings */
+            --transition-speed: 0.3s;
+            --cell-animation-speed: 0.5s;
+            
+            /* Spacing */
+            --spacing-unit: 1rem;
+            --border-radius: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* CUSTOMIZABLE: Background styles - Edit these to change the background */
+        body {
+            font-family: 'Roboto', sans-serif;
+            color: var(--text-color);
+            line-height: 1.6;
+            /* BEFORE: Had hardcoded gradient that overrode background image
+            background: linear-gradient(135deg, 
+                #2C3E50,
+                #34495E,
+                #445566
+            );
+            background-size: 300% 300%;
+            animation: gradientBG 20s ease infinite;
+            */
+            
+            /* AFTER: Now uses background image with semi-transparent overlay for readability */
+            background: 
+                linear-gradient(135deg, 
+                    rgba(44, 62, 80, 0.7),
+                    rgba(52, 73, 94, 0.7),
+                    rgba(68, 85, 102, 0.7)
+                ),
+                var(--background-image);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: var(--surface-color);
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .input-section {
+            background: var(--surface-color);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--grid-border);
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color var(--transition-speed);
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 5px;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color var(--transition-speed),
+                        transform var(--transition-speed);
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Decorative elements */
+        .decoration {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.1;
+            color: var(--decoration-color);
+            font-size: 3rem;
+        }
+        
+        .decoration i {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .decoration .custom-symbol {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: block;
+        }
+        
+        /* Hide icon when custom symbol has an image */
+        .decoration .custom-symbol:not([style*="background-image: none"]) ~ i,
+        .decoration .custom-symbol[style*="background-image: url"] ~ i {
+            display: none;
+        }
+        
+        .decoration.top-left { 
+            top: 20px; 
+            left: 20px;
+            width: 80px;
+            height: 80px;
+        }
+        .decoration.top-left .custom-symbol {
+            background-image: var(--top-left-symbol);
+            opacity: 1;
+        }
+        
+        .decoration.top-right { 
+            top: 20px; 
+            right: 20px;
+            width: 80px;
+            height: 80px;
+        }
+        .decoration.top-right .custom-symbol {
+            background-image: var(--top-right-symbol);
+            opacity: 1;
+        }
+        
+        .decoration.bottom-left { 
+            bottom: 20px; 
+            left: 20px;
+            width: 80px;
+            height: 80px;
+        }
+        .decoration.bottom-left .custom-symbol {
+            background-image: var(--bottom-left-symbol);
+            opacity: 1;
+        }
+        
+        .decoration.bottom-right { 
+            bottom: 20px; 
+            right: 20px;
+            width: 80px;
+            height: 80px;
+        }
+        .decoration.bottom-right .custom-symbol {
+            background-image: var(--bottom-right-symbol);
+            opacity: 1;
+        }
+
+        /* Grid layout */
+        .visualization {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: calc(var(--spacing-unit) * 2);
+            margin: calc(var(--spacing-unit) * 2) 0;
+            position: relative;
+        }
+
+        /* Decorative lines between grids */
+        .visualization::before,
+        .visualization::after {
+            content: '→';
+            position: absolute;
+            top: 50%;
+            font-size: 2rem;
+            color: var(--decoration-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: translateY(-50%) scale(1); opacity: 0.5; }
+            50% { transform: translateY(-50%) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-50%) scale(1); opacity: 0.5; }
+        }
+
+        .grid-container {
+            background: var(--surface-color);
+            padding: calc(var(--spacing-unit) * 1.5);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform var(--transition-speed);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .grid-container:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Decorative corner accents */
+        .grid-container::before,
+        .grid-container::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--decoration-color);
+            opacity: 0.5;
+        }
+
+        .grid-container::before {
+            top: 10px;
+            left: 10px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .grid-container::after {
+            bottom: 10px;
+            right: 10px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .grid-title {
+            text-align: center;
+            margin-bottom: calc(var(--spacing-unit) * 1);
+            font-weight: 500;
+            color: var(--primary-color);
+            font-family: 'Righteous', cursive;
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        /* Decorative underline for grid titles */
+        .grid-title::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 2px;
+            background: var(--decoration-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        td {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--grid-border);
+            text-align: center;
+            font-size: 1.1rem;
+            position: relative;
+            transition: all var(--transition-speed);
+        }
+
+        .cell {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all var(--cell-animation-speed);
+        }
+
+        .cell.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .cell.highlight {
+            animation: highlight 1s ease-in-out;
+        }
+
+        .step-number {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            font-size: 0.6rem;
+            color: var(--decoration-color);
+            opacity: 0.7;
+        }
+
+        .letter {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        /* Add explanation box */
+        .explanation {
+            background: var(--surface-color);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 2rem 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .explanation h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .explanation-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            font-family: monospace;
+            margin: 1rem 0;
+            max-width: 200px;
+        }
+
+        .explanation-cell {
+            padding: 8px;
+            text-align: center;
+            border: 1px solid var(--grid-border);
+            background: #f8f9fa;
+        }
+
+        @keyframes highlight {
+            0% { background-color: transparent; }
+            50% { background-color: var(--highlight-color); }
+            100% { background-color: transparent; }
+        }
+
+        .path {
+            background-color: rgba(33, 150, 243, 0.1);
+        }
+
+        .arrow {
+            position: absolute;
+            color: var(--primary-color);
+            font-size: 0.8rem;
+            opacity: 0;
+            transition: all var(--transition-speed);
+            animation: arrow-pulse 2s infinite;
+        }
+
+        @keyframes arrow-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* Cell reveal animation variations */
+        .cell-reveal-left {
+            animation: revealFromLeft var(--cell-animation-speed) forwards;
+        }
+
+        .cell-reveal-right {
+            animation: revealFromRight var(--cell-animation-speed) forwards;
+        }
+
+        .cell-reveal-top {
+            animation: revealFromTop var(--cell-animation-speed) forwards;
+        }
+
+        .cell-reveal-bottom {
+            animation: revealFromBottom var(--cell-animation-speed) forwards;
+        }
+
+        @keyframes revealFromLeft {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes revealFromRight {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes revealFromTop {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes revealFromBottom {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .path:hover .arrow {
+            opacity: 1;
+        }
+
+        .result {
+            background: var(--surface-color);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .key-guide {
+            background: var(--surface-color);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+        }
+
+        .key-guide h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .key-guide pre {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            font-family: 'Roboto Mono', monospace;
+            white-space: pre-wrap;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+                margin: 1rem;
+            }
+
+            .visualization {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Decorative corner elements -->
+    <!-- CUSTOMIZABLE: Replace icons with your own images by setting --top-left-symbol etc. in :root -->
+    <div class="decoration top-left">
+        <i class="fas fa-key"></i>
+        <div class="custom-symbol"></div>
+    </div>
+    <div class="decoration top-right">
+        <i class="fas fa-lock"></i>
+        <div class="custom-symbol"></div>
+    </div>
+    <div class="decoration bottom-left">
+        <i class="fas fa-shield-alt"></i>
+        <div class="custom-symbol"></div>
+    </div>
+    <div class="decoration bottom-right">
+        <i class="fas fa-cog"></i>
+        <div class="custom-symbol"></div>
+    </div>
+
+    <div class="container">
+        <div class="header fade-in">
+            <h1><i class="fas fa-lock-open"></i> Spiral Encryption Visualization <i class="fas fa-lock"></i></h1>
+        </div>
+
+        <div class="input-section fade-in">
+            <div class="form-group">
+                <label for="message"><i class="fas fa-envelope"></i> Message:</label>
+                <input type="text" id="message" placeholder="Enter your message" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="key"><i class="fas fa-key"></i> Key (11-42):</label>
+                <input type="number" id="key" placeholder="Enter a two-digit key" min="11" max="42" autocomplete="off">
+            </div>
+
+            <div class="button-group">
+                <button onclick="encrypt()"><i class="fas fa-lock"></i> Encrypt</button>
+                <button onclick="decrypt()"><i class="fas fa-lock-open"></i> Decrypt</button>
+            </div>
+        </div>
+
+        <div class="visualization">
+            <div class="grid-container fade-in">
+                <div class="grid-title">Input Grid</div>
+                <div id="input-grid"></div>
+            </div>
+            <div class="grid-container fade-in">
+                <div class="grid-title">Spiral Path</div>
+                <div id="path-grid"></div>
+            </div>
+            <div class="grid-container fade-in">
+                <div class="grid-title">Output Grid</div>
+                <div id="output-grid"></div>
+            </div>
+        </div>
+
+        <div class="result fade-in" id="result"></div>
+
+        <div class="key-guide fade-in">
+            <h3>Key Guide</h3>
+            <pre>
+First digit - Starting corner:
+    1 = top-left
+    2 = top-right
+    3 = bottom-right
+    4 = bottom-left
+Second digit - Direction:
+    1 = clockwise
+    2 = counter-clockwise
+
+Examples: 11, 22, 31, 42</pre>
+        </div>
+    </div>
+
+    <script>
+        function validateKey(key) {
+            const keyNum = parseInt(key);
+            if (isNaN(keyNum) || keyNum < 11 || keyNum > 42 || key.length !== 2) {
+                alert('Key must be a two-digit number between 11 and 42');
+                return false;
+            }
+            const secondDigit = keyNum % 10;
+            if (secondDigit !== 1 && secondDigit !== 2) {
+                alert('Second digit must be 1 (clockwise) or 2 (counter-clockwise)');
+                return false;
+            }
+            return true;
+        }
+
+        async function callApi(endpoint) {
+            const message = document.getElementById('message').value.trim();
+            const key = document.getElementById('key').value.trim();
+
+            if (!message) {
+                alert('Please enter a message');
+                return;
+            }
+
+            if (!validateKey(key)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        key: parseInt(key)
+                    })
+                });
+                
+                const data = await response.json();
+                updateVisualization(data);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            }
+        }
+
+        function encrypt() {
+            callApi('encrypt');
+        }
+
+        function decrypt() {
+            callApi('decrypt');
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function createGrid(containerId, grid, path = null, animationDelay = 50) {
+            const container = document.getElementById(containerId);
+            const table = document.createElement('table');
+            container.innerHTML = '';
+            container.appendChild(table);
+            
+            // Create all cells first but keep them hidden
+            for (let i = 0; i < grid.length; i++) {
+                const row = document.createElement('tr');
+                table.appendChild(row);
+                for (let j = 0; j < grid[i].length; j++) {
+                    const cell = document.createElement('td');
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'cell';
+                    
+                    // Add step numbers for path grid
+                    if (path) {
+                        const idx = path.findIndex(p => p[0] === i && p[1] === j);
+                        if (idx !== -1) {
+                            cell.classList.add('path');
+                            const stepNumber = document.createElement('div');
+                            stepNumber.className = 'step-number';
+                            stepNumber.textContent = (idx + 1).toString();
+                            cellDiv.appendChild(stepNumber);
+                            
+                            if (idx < path.length - 1) {
+                                const arrow = document.createElement('div');
+                                arrow.classList.add('arrow');
+                                const [nextI, nextJ] = path[idx + 1];
+                                if (nextI < i) arrow.innerHTML = '<i class="fas fa-arrow-up"></i>';
+                                else if (nextI > i) arrow.innerHTML = '<i class="fas fa-arrow-down"></i>';
+                                else if (nextJ < j) arrow.innerHTML = '<i class="fas fa-arrow-left"></i>';
+                                else arrow.innerHTML = '<i class="fas fa-arrow-right"></i>';
+                                cellDiv.appendChild(arrow);
+                            }
+                        }
+                    }
+                    
+                    // Add the letter
+                    const letter = document.createElement('div');
+                    letter.className = 'letter';
+                    letter.textContent = grid[i][j];
+                    cellDiv.appendChild(letter);
+                    
+                    cell.appendChild(cellDiv);
+                    row.appendChild(cell);
+                }
+            }
+
+            // Animate cells appearing
+            const cells = table.getElementsByClassName('cell');
+            if (path) {
+                // For path grid, follow the path
+                for (const [i, j] of path) {
+                    const idx = i * grid.length + j;
+                    const cellDiv = cells[idx];
+                    cellDiv.classList.add('show');
+                    cellDiv.classList.add('highlight');
+                    await sleep(animationDelay);
+                }
+            } else {
+                // For input/output grids, reveal in a wave pattern
+                for (let sum = 0; sum <= (grid.length - 1) * 2; sum++) {
+                    for (let i = 0; i <= sum; i++) {
+                        const j = sum - i;
+                        if (i < grid.length && j < grid.length) {
+                            const idx = i * grid.length + j;
+                            const cellDiv = cells[idx];
+                            if (cellDiv) {
+                                cellDiv.classList.add('show');
+                                cellDiv.classList.add('highlight');
+                                await sleep(animationDelay / 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        async function updateVisualization(data) {
+            // Clear previous content
+            ['input-grid', 'path-grid', 'output-grid'].forEach(id => {
+                document.getElementById(id).innerHTML = '';
+            });
+
+            // Create and animate grids sequentially
+            await createGrid('input-grid', data.input_grid);
+            await sleep(500); // Pause between grids
+            await createGrid('path-grid', data.input_grid, data.path, 100);
+            await sleep(500);
+            await createGrid('output-grid', data.output_grid);
+
+            // Update result with animation
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = `${data.operation}: ${data.result}`;
+            resultDiv.classList.remove('fade-in');
+            void resultDiv.offsetWidth;
+            resultDiv.classList.add('fade-in');
+        }
+
+        // Hide Font Awesome icons where custom symbols exist
+        document.querySelectorAll('.decoration').forEach(dec => {
+            const symbol = dec.querySelector('.custom-symbol');
+            const icon = dec.querySelector('i');
+            const bgImage = window.getComputedStyle(symbol).backgroundImage;
+            if (bgImage && bgImage !== 'none') {
+                icon.style.display = 'none';
+            }
+        });
+
+        // Add event listeners for enter key
+        document.getElementById('message').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                encrypt();
+            }
+        });
+
+        document.getElementById('key').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                encrypt();
+            }
+        });
+    </script>
+</body>
+</html>
