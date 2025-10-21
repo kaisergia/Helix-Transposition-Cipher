@@ -104,4 +104,6 @@ def decrypt():
         }), 400
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    # Only use debug mode when running locally
+    debug_mode = os.environ.get('FLASK_ENV') == 'development'
+    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
